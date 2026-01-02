@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email Spam Classification</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-100 via-purple-100 to-pink-100 px-4">
+
+  <div class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl p-8">
+    
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <h1 class="text-3xl font-bold text-indigo-600">
+        📧 Email Spam Classification
+      </h1>
+      <p class="text-gray-500 mt-2">
+        Klasifikasi email spam / ham menggunakan SVM
+      </p>
+    </div>
+
+    <!-- Input -->
+    <div class="space-y-4">
+      <textarea
+        id="email"
+        rows="5"
+        placeholder="Enter Your Email Here..."
+        class="w-full px-5 py-4 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none text-gray-700"
+      ></textarea>
+
+      <button
+        id="predictBtn"
+        class="w-full py-4 rounded-xl font-semibold text-white bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 transition-all duration-300 shadow-lg"
+      >
+        🔍 Predict Email
+      </button>
+    </div>
+
+    <!-- Result -->
+    <div
+      id="result"
+      class="mt-6 text-center text-lg font-semibold"
+    ></div>
+
+  </div>
+
+  <!-- Script -->
+  <script>
+    const predictBtn = document.getElementById("predictBtn");
+    const emailInput = document.getElementById("email");
+    const resultDiv = document.getElementById("result");
+
+    predictBtn.addEventListener("click", async () => {
+      const email = emailInput.value.trim();
+
+      if (!email) {
+        resultDiv.innerHTML = "<span class='text-red-500'>⚠️ Email tidak boleh kosong</span>";
+        return;
+      }
+
+      resultDiv.innerHTML = "<span class='text-gray-500'>⏳ Processing...</span>";
+
+      try {
+        const response = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email })
+        });
+
+        const data = await response.json();
+
+        if (data.prediction) {
+          const isSpam = data.prediction.toLowerCase() === "spam";
+
+          resultDiv.innerHTML = `
+            <div class="mt-4">
+              <span class="inline-block px-6 py-2 rounded-full text-white text-xl
+                ${isSpam ? "bg-red-500" : "bg-green-500"}">
+                ${data.prediction.toUpperCase()}
+              </span>
+              <p class="mt-2 text-gray-600">
+                Confidence: <b>${data.confidence}</b>
+              </p>
+            </div>
+          `;
+        } else {
+          resultDiv.innerHTML = "<span class='text-red-500'>❌ Gagal memprediksi</span>";
+        }
+
+      } catch (error) {
+        console.error(error);
+        resultDiv.innerHTML = "<span class='text-red-500'>❌ Server error</span>";
+      }
+    });
+  </script>
+
+</body>
+</html>
